@@ -2,20 +2,16 @@
 const M=document.getElementById('m'),TOP=document.getElementById('top');
 const $=(s,r=M)=>r.querySelector(s),$$=(s,r=M)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const U=n=>D.p[n-1],term=n=>n<7?1:2,TN={1:'الفصل الأول',2:'الفصل الثاني'};
 
 /* saved on this device only */
-const KEY='qiraa-sg3-v1',S={q:{},m:{},words:[],speed:1,rep:false,tr:false,b:{}};
+const KEY='qiraa-sg3-v1',S={words:[],speed:1,rep:false,tr:false};
 const load=d=>{if(d&&typeof d==='object')for(const k in S)if(typeof d[k]===typeof S[k]&&Array.isArray(d[k])===Array.isArray(S[k])&&d[k]!==null)S[k]=d[k]};
 let old=null;try{old=JSON.parse(localStorage.getItem(KEY));load(old)}catch(e){}
 if(!(S.speed in [0,1,2,3]))S.speed=1;
-/* best result of each level, as right answers out of 3; results saved by earlier versions of the page are converted, names are dropped */
-if(old&&old.pl){const w=(old.pl[old.who]||{}).b||{};for(const u in w)for(const l of[1,2,3])if(w[u][l])(S.b[u]=S.b[u]||{})[l]=Math.min(3,Math.round(w[u][l]/(l*10)))}
-for(const u in S.q)(S.b[u]=S.b[u]||{})[1]=Math.max(S.b[u][1]||0,Math.min(3,S.q[u]>>1));S.q={};S.m={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-if(old&&(old.pl||old.q))save();
+if(old&&(old.pl||old.q||old.b))save();
 
 const I={spk:'<path d="M3 9v6h4l5 5V4L7 9zm13.500 3a4.500 4.500 0 0 0-2.500-4v8a4.500 4.500 0 0 0 2.500-4zM14 3.200v2.100a7 7 0 0 1 0 13.400v2.100a9 9 0 0 0 0-17.600z"/>',play:'<path d="M7 4v16l13-8z"/>',pause:'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>',next:'<path d="M5 4l10 8-10 8zM16 4h3v16h-3z"/>',prev:'<path d="M19 4L9 12l10 8zM5 4h3v16H5z"/>',x:'<path d="M19 6.400L17.600 5 12 10.600 6.400 5 5 6.400l5.600 5.600L5 17.600 6.400 19l5.600-5.600 5.600 5.600 1.400-1.400-5.600-5.600z"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -36,8 +32,6 @@ async function word(u,k,slow){const t=++tick;stop();halt();const p=U(u).m[(slow?
 function beep(ok){try{const c=ac(),t=c.currentTime;(ok?[660,880]:[220,175]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type=ok?'sine':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.1);g.gain.linearRampToValueAtTime(.1,t+i*.1+.02);g.gain.linearRampToValueAtTime(.0001,t+i*.1+.14);o.connect(g).connect(c.destination);o.start(t+i*.1);o.stop(t+i*.1+.16)})}catch(e){}}
 let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('p');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;inset:auto 16px 96px;margin:auto;max-width:420px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;text-align:center;font-weight:700;z-index:40';document.body.append(e)}e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2800)}
 /* ---- three levels of three questions ---- */
-const LV={1:['المستوى 1','المستكشف','الجواب موجود في القطعة، ابحث عنه.'],2:['المستوى 2','المحلل','اربط الأفكار لتصل إلى الجواب.'],3:['المستوى 3','الخبير','فكّر واستنتج مما قرأت.']};
-const bu=u=>S.b[u]||{},done=u=>[1,2,3].filter(l=>bu(u)[l]>=2).length;
 const has=(w,u)=>S.words.some(x=>x.k===w&&x.u===u),keep=(k,w,ar,u)=>{if(!has(k,u)){S.words.unshift({k,w,ar,u});save()}};
 
 /* ---- shell ---- */
@@ -48,14 +42,14 @@ const pc=(f,i,n=10,c='')=>`<span class="pc${c?' '+c:''}" aria-hidden="true" styl
 const title=(p,tag='h2')=>{const t=p.u===8?'Is Right, <em>Right?</em>':p.u===9?'Simple Ideas, <em>BIG Results</em>':esc(p.title);return`<${tag} class="tt t-${p.u}" lang="en">${t}</${tag}>`};
 
 /* ---- home ---- */
-const card=p=>{const u=p.u,n=done(u);
-  return`<a class="card" href="#unit-${u}"><div class="mini p-${u}"${u===3?' style="background:#8cc7ea"':''}><img src="img/b-card${u}.webp" alt="" width="640" height="320" loading="lazy">${title(p,'span')}</div><div><span class="un">الوحدة ${u}</span><p class="ti">${p.ar}</p><small>صفحة ${p.pg} في الكتاب</small>${n?`<small class="d">أنجزت ${n} من 3 مستويات</small>`:''}</div></a>`};
+const card=p=>{const u=p.u;
+  return`<a class="card" href="#unit-${u}"><div class="mini p-${u}"${u===3?' style="background:#8cc7ea"':''}><img src="img/b-card${u}.webp" alt="" width="640" height="320" loading="lazy">${title(p,'span')}</div><div><span class="un">الوحدة ${u}</span><p class="ti">${p.ar}</p><small>صفحة ${p.pg} في الكتاب</small></div></a>`};
 function home(t){
-  view(`<section class="hero"><div class="w"><h1>قطع القراءة</h1><p class="lvl">ثالث متوسط</p><p style="max-width:36em">القطع كما في كتابك. استمع بالسرعة التي تناسبك، واضغط أي كلمة لتسمعها وترى معناها، ثم اختبر فهمك بأسئلة من ثلاثة مستويات.</p></div></section>
+  view(`<section class="hero"><div class="w"><h1>قطع القراءة</h1><p class="lvl">ثالث متوسط</p><p style="max-width:36em">القطع كما في كتابك. استمع بالسرعة التي تناسبك، واضغط أي كلمة لتسمعها وترى معناها، ثم أجب عن أسئلة الكتاب.</p></div></section>
   <div class="w">${[1,2].map(n=>`<section class="sem s${n}" id="t${n}"><div class="semh"><h2>${TN[n]}</h2><p>${n===1?'الوحدات 1 إلى 6':'الوحدات 7 إلى 12'}</p></div><div class="cards">${D.p.filter(p=>term(p.u)===n).map(card).join('')}</div></section>`).join('')}</div>`,t?'#term-'+t:'');
   if(t)document.getElementById('t'+t).scrollIntoView()}
 
-const head=(p,on)=>`<div class="s${term(p.u)}"><header class="w uh"><a class="bk" href="#term-${term(p.u)}">${TN[term(p.u)]}</a><h1>الوحدة ${p.u}: ${p.ar}</h1><nav class="tabs" aria-label="أقسام الوحدة">${[['','القطعة'],['-quiz','التمارين'],['-words','أهم الكلمات']].map(x=>`<a href="#unit-${p.u}${x[0]}"${x[0]===on?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav></header>`;
+const head=(p,on)=>`<div class="s${term(p.u)}"><header class="w uh"><a class="bk" href="#term-${term(p.u)}">${TN[term(p.u)]}</a><h1>الوحدة ${p.u}: ${p.ar}</h1><nav class="tabs" aria-label="أقسام الوحدة">${[['','القطعة'],['-quiz','أسئلة الكتاب'],['-words','أهم الكلمات']].map(x=>`<a href="#unit-${p.u}${x[0]}"${x[0]===on?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav></header>`;
 const foot=(p,next)=>`<div class="w nav">${next}${p.u<12?`<a class="btn b2" href="#unit-${p.u+1}">الوحدة ${p.u+1}</a>`:''}</div></div>`;
 
 /* ---- the passage, laid out like its book page ---- */
@@ -93,8 +87,9 @@ function sheet(p){const u=p.u;let n=0;
 
 function passage(u){
   const p=U(u);warm(wf(u));let v=S.speed,si=0,one=false,loaded='',want=null,tok=0;
-  view(`${head(p,'')}<p class="w hint">اضغط <b class="tb" aria-hidden="true">ع</b> بعد أي جملة لترى ترجمتها، واضغط أي كلمة لتسمعها.</p><div class="w pg">${sheet(p)}</div>${foot(p,`<a class="btn" href="#unit-${u}-quiz">تمارين القطعة</a>`)}
+  view(`${head(p,'')}<p class="w hint">اضغط <b class="tb" aria-hidden="true">ع</b> بعد أي جملة لترى ترجمتها، واضغط أي كلمة لتسمعها.</p><div class="w pg">${sheet(p)}</div>${foot(p,`<a class="btn" href="#unit-${u}-quiz">أسئلة الكتاب</a>`)}
   <div class="ply"><div class="w"><div class="ctl"><button id="pv" aria-label="الجملة السابقة">${ic('prev')}</button><button class="main" id="pp" aria-label="تشغيل">${ic('play')}</button><button id="nx" aria-label="الجملة التالية">${ic('next')}</button></div><div class="seg" role="group" aria-label="سرعة القراءة">${SN.map((n,k)=>`<button data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join('')}</div><label class="chk"><input type="checkbox" id="tr"${S.tr?' checked':''}>ترجمة كل الجمل</label><label class="chk"><input type="checkbox" id="rep"${S.rep?' checked':''}>توقف بعد كل جملة لأردد</label></div></div>`,'#term-'+term(u));
+  proofIn(u);
   const N=p.S.length,sen=[],ars=[];$$('.s').forEach(e=>sen[e.dataset.k]=e);$$('[data-r]').forEach(e=>ars[e.dataset.r]=e);
   const sp=sen.map(e=>$$('i',e)),pp=$('#pp'),pg=$('.pg'),ply=$('.ply');
   const off=k=>p.o[v][k],endOf=k=>off(k)+p.S[k].t.at(-1)/RS[v],fn=()=>`p${u}${p.a}-${v}.mp3`;
@@ -133,47 +128,49 @@ function passage(u){
   const away=e=>{if(!e.target.closest('#pop,.s i'))pop()},key=e=>{if(e.key==='Escape')pop()};document.addEventListener('pointerdown',away);document.addEventListener('keydown',key);
   leave=()=>{tok++;halt();A.onplay=A.onpause=A.onended=null;A.removeAttribute('src');for(const f in urls)URL.revokeObjectURL(urls[f]);urls={};delete bufs[wf(u)];cancelAnimationFrame(raf);document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',key)}}
 
-/* ---- exercises: three levels, one question at a time, then matching ---- */
-const YES=['أحسنت','إجابة ذكية','رائع','صحيح تمامًا','ممتاز'],NO=['قريب، حاول في السؤال التالي','لا بأس، اقرأ الدليل','ليست هذه، انظر إلى الدليل'];
-const any=a=>a[Math.random()*a.length|0];
+
+/* ---- the book's own After Reading questions, with answers and proof from the passage ---- */
+const BS={};let HL=null,BACK=null;
+function bookq(u){const p=U(u),B=p.bq,X=$('#bq');if(!B||!X)return;const st=BS[u]=BS[u]||{};
+  const proof=(id,ev,m)=>!ev.length?'':m?`<button class="lk" data-x="go" data-id="${id}" data-ev="${ev}">شاهد الكلمات في القطعة</button>`:`<span>الدليل من القطعة:</span>${ev.map(s=>`<span class="en" lang="en">${esc(p.S[s].w.map(w=>w[0]).join(' ').replace(/— /g,'—'))}</span>`).join('')}<span class="pa" hidden>${ev.map(s=>esc(p.S[s].ar)).join(' ')}</span><button class="lk" data-x="tr">ترجمة الدليل</button><button class="lk" data-x="go" data-id="${id}" data-ev="${ev}">شاهده في القطعة</button>`;
+  const un=t=>esc(t).replace(/\*(.+?)\*/g,'<u>$1</u>').replace(/\^(.+?)\^/g,'<b>$1</b>');
+  const ask=(q,n)=>`<p class="bqq" lang="en"><b>${n}.</b> ${un(q[0])}</p><p class="bqa" hidden>${esc(q[1])}</p>`;
+  const tr='<button class="lk" data-x="qt">ترجمة السؤال</button>',br=t=>esc(t).replace(/\n/g,'<br>');
+  const one=(b,k,q,i)=>{const id=k+'-'+i,v=st[id],named=!!q[0];
+    if(b.t==='tf')return`<li id="bq${id}">${ask(q,i+1)}<div class="bo${(q[5]||b.o).length>2?' v':''}" lang="en">${(q[5]||b.o).map((o,z)=>`<button data-x="tf" data-id="${id}" data-z="${z}"${v!=null?' disabled':''} class="${v==null?'':z===q[2]?'y':z===v?'n':''}">${v==null?'':z===q[2]?'✓ ':z===v?'✗ ':''}${b.l?'abcde'[z]+'. ':''}${esc(o)}</button>`).join('')}</div>${v==null?tr:`<div class="ev"><b>${v===q[2]?'إجابة صحيحة':`الإجابة الصحيحة: <bdi lang="en">${esc((q[5]||b.o)[q[2]])}</bdi>`}</b><span>${esc(q[4])}</span>${proof(id,q[3])}</div>`}</li>`;
+    return`<li id="bq${id}">${named?b.q.length>1?ask(q,i+1):`<p class="bqq" lang="en">${esc(q[0])}</p><p class="bqa" hidden>${esc(q[1])}</p>`:''}${v?`<div class="ev"><b>${q[5]?'مثال على الإجابة':'الحل'}</b><span class="en ans" lang="en">${br(q[2])}</span><span>${br(q[3])}</span>${proof(id,q[4])}</div>`:`<div class="bw">${named?tr:''}<button class="btn b2" data-x="op" data-id="${id}">${q[5]?'أظهر مثالًا':'أظهر الحل'}</button></div>`}</li>`};
+  const mt=(b,k)=>{const ok=i=>st[k+'-'+i]!=null,all=b.q.every((_,i)=>ok(i));
+    return`<div class="bm"><div>${b.q.map((q,i)=>`<button lang="en" data-x="ml" data-k="${k}" data-i="${i}"${ok(i)?' disabled class="y"':''} aria-pressed="false">${i+1}. ${esc(q[0])}${ok(i)?' → '+'abcdefgh'[q[1]]:''}</button>`).join('')}</div><div>${b.r.map((r,j)=>{const d=b.q.some((q,i)=>q[1]===j&&ok(i));return`<button data-x="mr" data-k="${k}" data-j="${j}"${d?' disabled class="y"':''} aria-pressed="false"><span lang="en">${'abcdefgh'[j]}. ${esc(r[0])}</span>${d?`<small>${esc(r[1])}</small>`:''}</button>`}).join('')}</div></div>${all?`<div class="ev" id="bq${k}-e"><b>وصلت كل الكلمات</b>${proof(k+'-e',[...new Set(b.q.flatMap(q=>q[2]))],1)}</div>`:''}`};
+  const draw=()=>{const T=B.flatMap((b,k)=>b.t==='tf'?b.q.map((q,i)=>[st[k+'-'+i],q[2]]):[]),any=Object.keys(st).length,full=T.length&&T.every(x=>x[0]!=null);
+    X.innerHTML=`<h2>أسئلة الكتاب</h2><p class="soft">أسئلة <span lang="en" dir="ltr">After Reading</span> في صفحة ${p.pq||p.pg}. حاول بنفسك أولًا، ثم انظر إلى الحل ودليله من القطعة.</p>${B.map((b,k)=>`<div class="bp"><h3 lang="en">${b.p?b.p+'. ':''}${esc(b.h)}</h3><p class="soft">${b.ar}</p>${b.t==='mt'?mt(b,k):`<ol>${b.q.map((q,i)=>one(b,k,q,i)).join('')}</ol>`}</div>`).join('')}${full?`<p class="bs2" role="status">أجبت إجابة صحيحة عن ${T.filter(x=>x[0]===x[1]).length} من ${T.length}.</p>`:''}${any?'<button class="btn b2" data-x="re">أعد أسئلة الكتاب</button>':''}`};
+  let L=null;draw();
+  X.onclick=e=>{const c=e.target.closest('button');if(!c||c.disabled)return;const x=c.dataset.x,id=c.dataset.id,li=c.closest('li,.ev');
+    if(x==='qt'){$('.bqa',c.closest('li')).hidden=false;c.remove();return}
+    if(x==='tr'){$('.pa',c.closest('.ev')).hidden=false;c.remove();return}
+    if(x==='go'){HL=c.dataset.ev.split(',').map(Number);BACK=id;location.hash='#unit-'+u;return}
+    if(x==='re'){for(const k in st)delete st[k];draw();X.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});return}
+    if(x==='tf'){const z=+c.dataset.z,[k,i]=id.split('-');st[id]=z;beep(z===B[k].q[i][2])}
+    else if(x==='op')st[id]=1;
+    else{$$('.n',X).forEach(b=>b.closest('.bm')&&b.classList.remove('n'));
+      if(!L||L.dataset.x===x||L.dataset.k!==c.dataset.k){L&&L.setAttribute('aria-pressed',false);L=c;c.setAttribute('aria-pressed',true);if(x==='ml')word(u,B[c.dataset.k].q[c.dataset.i][0]);return}
+      const l=x==='ml'?c:L,r=x==='ml'?L:c,k=l.dataset.k,g=B[k].q[l.dataset.i][1]===+r.dataset.j;beep(g);L.setAttribute('aria-pressed',false);L=null;
+      if(!g){l.classList.add('n');r.classList.add('n');return}st[k+'-'+l.dataset.i]=1}
+    draw();const t=id&&document.getElementById('bq'+id);if(t){const r=t.getBoundingClientRect();if(r.bottom>innerHeight-8)scrollBy({top:Math.min(r.bottom-innerHeight+16,r.top-76),behavior:calm?'auto':'smooth'});(t.querySelector('.ev button')||t).focus({preventScroll:true})}};
+  if(BACK){const t=document.getElementById('bq'+BACK);BACK=null;t&&t.scrollIntoView({block:'center'})}}
+function proofIn(u){if(!HL)return;const h=HL.sort((a,b)=>a-b);HL=null;const E=h.map(k=>$(`.s[data-k="${k}"]`)).filter(Boolean);E.forEach(e=>e.classList.add('hl'));
+  $('.hint').insertAdjacentHTML('afterend',`<p class="w hlb"><span>المظلل بالأخضر هو دليل الإجابة.</span><a class="btn" href="#unit-${u}-quiz">ارجع إلى السؤال</a></p>`);E[0]&&E[0].scrollIntoView({block:'center'})}
+
+/* ---- the book's own questions ---- */
 function quiz(u){
   const p=U(u);warm(wf(u));
-  view(`${head(p,'-quiz')}<div class="w ex"><section><h2 style="margin-top:18px">تحدي القطعة</h2><p class="soft">ثلاثة مستويات، وكل مستوى أصعب من الذي قبله. ابدأ بأي مستوى تريده.</p><div id="qz"></div></section>
-  <section style="margin-top:38px"><h2>طابق الكلمة بمعناها</h2><p class="soft">اضغط الكلمة، ثم اضغط معناها. في كل مرة 10 كلمات.</p><div class="seg" role="group" aria-label="لغة المعنى" style="margin-top:10px;width:max-content;max-width:100%"><button data-l="1" aria-pressed="true">المعنى بالعربي</button><button data-l="3" aria-pressed="false">المعنى بالإنجليزي</button></div><div id="mt"></div></section></div>${foot(p,`<a class="btn" href="#unit-${u}-words">أهم الكلمات</a>`)}`,'#term-'+term(u));
-  const levels=()=>{$('#qz').innerHTML=`<div class="lvs">${[1,2,3].map(l=>{const g=bu(u)[l]||0;return`<button class="lv l${l}" data-v="${l}"><span>${LV[l][0]}</span><b>${LV[l][1]}</b><small>${LV[l][2]}</small>${g?`<em>أفضل نتيجة: ${g} من 3</em>`:''}</button>`}).join('')}</div>`;$$('.lv').forEach(b=>b.onclick=()=>play(+b.dataset.v))};
-  const play=l=>{const Q=p.q.slice((l-1)*3,l*3);let k=0,ok=0;const dots=[0,0,0];
-    const ask=()=>{const q=Q[k];$('#qz').innerHTML=`<div class="q l${l}"><div class="qt"><b>${LV[l][0]}: ${LV[l][1]}</b><span class="dots" aria-label="السؤال ${k+1} من 3">${dots.map((d,i)=>`<i class="${d===1?'y':d===2?'n':i===k?'c':''}"></i>`).join('')}</span></div><p class="qq" lang="en" tabindex="-1">${esc(q[0])}</p><p class="qa"><button data-t="1">ترجمة السؤال</button></p><div class="ops" lang="en">${shuf([2,3,4]).map(z=>`<button data-z="${z}">${esc(q[z])}</button>`).join('')}</div><div id="fb" role="status"></div></div>`;
-      const b=$('.q');if(k||b.getBoundingClientRect().top<66||b.getBoundingClientRect().top>innerHeight*.6)b.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});
-      b.onclick=e=>{const c=e.target.closest('button');if(!c||c.disabled)return;if(c.dataset.t){c.parentNode.textContent=q[1];return}if(!c.dataset.z)return;
-        const y=c.dataset.z==='2';dots[k]=y?1:2;$$('.ops button',b).forEach(x=>{x.disabled=true;if(x.dataset.z==='2'){x.classList.add('y');x.textContent='✓ '+x.textContent}});if(y)ok++;else{c.classList.add('n');c.textContent='✗ '+c.textContent}beep(y);
-        const s=p.S[q[5]];$('#fb').innerHTML=`<div class="ev"><b>${y?any(YES)+'!':any(NO)}</b><span>الدليل من القطعة:</span><span class="en" lang="en">${esc(s.w.map(w=>w[0]).join(' ').replace(/— /g,'—'))}</span><button data-s="1" class="lk">ترجمة الدليل</button></div><button class="btn" id="nq">${k<2?'السؤال التالي':'النتيجة'}</button>`;
-        $('[data-s]').onclick=x=>{x.target.outerHTML=`<span>${esc(s.ar)}</span>`};
-        $('#nq').onclick=()=>{if(++k<3)ask();else end()};const r=$('#nq').getBoundingClientRect();if(r.bottom>innerHeight-8)scrollBy({top:r.bottom-innerHeight+16,behavior:calm?'auto':'smooth'})}};
-    const end=()=>{const b=S.b[u]=S.b[u]||{};b[l]=Math.max(b[l]||0,ok);save();const nx=l<3;
-      $('#qz').innerHTML=`<div class="res l${l}"><b>${ok===3?'علامة كاملة!':ok===2?'عمل رائع!':ok?'بداية جيدة':'أعد قراءة القطعة وحاول من جديد'}</b><p>أجبت عن ${ok} من 3.</p><div class="bt">${nx?`<button class="btn" id="nl">${LV[l+1][0]}</button>`:''}<button class="btn b2" id="ag">أعد المستوى</button><button class="btn b2" id="al">كل المستويات</button></div></div>`;
-      $('#nl')&&($('#nl').onclick=()=>play(l+1));$('#ag').onclick=()=>play(l);$('#al').onclick=levels;$('#qz').scrollIntoView({block:'nearest'})};
-    ask()};
-  levels();
-  /* matching: two boards of five */
-  let L=1,set=[],bd=0;
-  const board=()=>{const it=set.slice(bd*5,bd*5+5);let sel=null,left=5;
-    $('#mt').innerHTML=`<p style="font-weight:700;margin-top:14px">المجموعة ${bd+1} من 2</p><div class="mt"><div>${it.map((x,i)=>`<button class="l" lang="en" data-i="${i}" aria-pressed="false">${esc(x[0])}</button>`).join('')}</div><div>${shuf(it.map((x,i)=>i)).map(i=>`<button class="r${L===3?' en':''}" data-i="${i}" aria-pressed="false">${esc(it[i][L])}</button>`).join('')}</div></div><div id="mr" role="status"></div>`;
-    $('.mt').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('y'))return;$$('.mt .n').forEach(x=>x.classList.remove('n'));
-      if(b.classList.contains('l'))word(u,it[b.dataset.i][0].toLowerCase());
-      if(!sel||sel.classList.contains('l')===b.classList.contains('l')){sel?.setAttribute('aria-pressed',false);sel=b;b.setAttribute('aria-pressed',true);return}
-      sel.setAttribute('aria-pressed',false);const good=sel.dataset.i===b.dataset.i;if(b.classList.contains('r'))beep(good);
-      if(good){[sel,b].forEach(x=>{x.classList.add('y');x.disabled=true});if(!--left){if(!bd){$('#mr').innerHTML='<div class="res"><b>ممتاز</b><button class="btn" id="mn">المجموعة الثانية</button></div>';$('#mn').onclick=()=>{bd=1;board()}}
-        else{$('#mr').innerHTML=`<div class="res"><b>طابقت كل الكلمات</b><button class="btn b2" id="mn">أعد المطابقة</button></div>`;$('#mn').onclick=fresh}}}
-      else[sel,b].forEach(x=>x.classList.add('n'));sel=null}};
-  const fresh=()=>{if(L===1){const seen=new Set;set=shuf(p.l).filter(x=>!seen.has(x[1])&&seen.add(x[1])).slice(0,10)}else set=shuf(p.k);bd=0;board()};fresh();
-  $$('[data-l]').forEach(b=>b.onclick=()=>{L=+b.dataset.l;$$('[data-l]').forEach(c=>c.setAttribute('aria-pressed',c===b));fresh()});
-  leave=()=>{delete bufs[wf(u)]}}
+  view(`${head(p,'-quiz')}<div class="w ex"><section id="bq"></section></div>${foot(p,`<a class="btn" href="#unit-${u}-words">أهم الكلمات</a>`)}`,'#term-'+term(u));
+  bookq(u);leave=()=>{delete bufs[wf(u)]}}
 
 /* ---- the word list of the passage ---- */
 function keywords(u){
   const p=U(u);warm(wf(u));
   view(`${head(p,'-words')}<div class="w"><h2 style="margin-top:12px">قائمة كلمات القطعة</h2><p class="soft">${p.l.length} كلمة وعبارة. اضغط الكلمة لتسمعها.</p><label class="chk"><input type="checkbox" id="hm">أخفِ المعنى لأختبر نفسي</label>
-  <ul class="ll">${p.l.map((x,i)=>`<li><button class="lw" data-a="${i}">${x.length>2?pc('l'+u,x[2],p.l.filter(y=>y.length>2).length):`<span class="pc no">${ic('spk')}</span>`}<span><span class="en" lang="en">${esc(x[0])}</span><span class="m">${esc(x[1])}</span></span></button><button class="sv" data-b="${i}" aria-label="احفظ ${esc(x[0])} في كلماتي" aria-pressed="${has(x[0].toLowerCase(),u)}">${has(x[0].toLowerCase(),u)?'✓':'+'}</button></li>`).join('')}</ul></div>${foot(p,`<a class="btn" href="#unit-${u}-quiz">التمارين</a>`)}`,'#term-'+term(u));
+  <ul class="ll">${p.l.map((x,i)=>`<li><button class="lw" data-a="${i}">${x.length>2?pc('l'+u,x[2],p.l.filter(y=>y.length>2).length):`<span class="pc no">${ic('spk')}</span>`}<span><span class="en" lang="en">${esc(x[0])}</span><span class="m">${esc(x[1])}</span></span></button><button class="sv" data-b="${i}" aria-label="احفظ ${esc(x[0])} في كلماتي" aria-pressed="${has(x[0].toLowerCase(),u)}">${has(x[0].toLowerCase(),u)?'✓':'+'}</button></li>`).join('')}</ul></div>${foot(p,`<a class="btn" href="#unit-${u}-quiz">أسئلة الكتاب</a>`)}`,'#term-'+term(u));
   const ll=$('.ll');$('#hm').onchange=e=>{ll.classList.toggle('hide',e.target.checked);$$('.see',ll).forEach(x=>x.classList.remove('see'))};
   ll.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=p.l[b.dataset.a??b.dataset.b],k=x[0].toLowerCase();
     if(b.dataset.a){b.classList.add('see');word(u,k)}else{const i=S.words.findIndex(w=>w.k===k&&w.u===u);if(i<0)keep(k,x[0],x[1],u);else{S.words.splice(i,1);save()}b.textContent=i<0?'✓':'+';b.setAttribute('aria-pressed',i<0)}};
